@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QQ浏览器 Q Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F5F8;
+    --surface: #FFFFFF;
+    --surface2: #F0F1F5;
+    --border: #E4E6ED;
+    --border2: #D0D3DE;
+    --accent: #1677FF;
+    --accent-light: #E8F1FF;
+    --accent2: #FF6B35;
+    --accent3: #00C48C;
+    --accent3-light: #E6FAF5;
+    --text: #1A1D2E;
+    --text2: #8890A8;
+    --text3: #BCC0CE;
+    --shadow: 0 2px 12px rgba(22,119,255,0.07);
+    --shadow-md: 0 4px 24px rgba(22,119,255,0.12);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    background: #E8EAEF;
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 24px 16px 40px;
+  }
+
+  .page-nav {
+    display: flex; gap: 8px; margin-bottom: 28px; flex-wrap: wrap; justify-content: center;
+  }
+  .nav-btn {
+    padding: 8px 18px; border-radius: 20px; border: 1.5px solid var(--border2);
+    background: #fff; color: var(--text2); font-size: 12px;
+    font-family: 'Noto Sans SC', sans-serif; cursor: pointer; transition: all .2s; font-weight: 500;
+  }
+  .nav-btn.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    box-shadow: 0 4px 12px rgba(22,119,255,.3);
+  }
+
+  .phone {
+    width: 375px; height: 780px;
+    background: var(--bg); border-radius: 44px;
+    border: 2px solid #D0D3DE; overflow: hidden; position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,.18), 0 0 0 1px rgba(255,255,255,.8);
+    display: flex; flex-direction: column;
+  }
+
+  .phone-notch {
+    height: 44px; background: #fff; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-bottom: 1px solid var(--border); z-index: 100;
+  }
+  .notch-pill { width: 120px; height: 16px; background: #1A1D2E; border-radius: 10px; }
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; font-size: 11px; font-family: 'Space Mono', monospace; color: var(--text2);
+  }
+
+  .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
+  .screen.active { display: flex; }
+
+  /* ─── SHARED ─── */
+  .search-header {
+    background: #fff; padding: 16px 20px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .qq-logo { display: flex; align-items: center; gap: 8px; }
+  .qq-icon { width: 28px; height: 28px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: #fff; }
+  .qq-browser-text { font-size: 10px; color: var(--text2); line-height: 1; }
+  .q-agent-text { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .q-agent-text span { color: var(--accent); }
+  .avatar-sm { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #36B6FF); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; }
+
+  .bottom-nav {
+    background: rgba(255,255,255,.97); backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border); display: flex;
+    padding: 8px 0 18px; box-shadow: 0 -4px 16px rgba(0,0,0,.06); flex-shrink: 0;
+  }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; cursor: pointer; }
+  .nav-icon { font-size: 20px; }
+  .nav-label { font-size: 10px; color: var(--text2); font-weight: 500; }
+  .nav-item.active .nav-label { color: var(--accent); font-weight: 600; }
+  .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+  .btn-primary { flex: 1; padding: 11px; background: var(--accent); border: none; border-radius: 10px; color: #fff; font-size: 13px; font-weight: 600; font-family: 'Noto Sans SC', sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(22,119,255,.25); transition: opacity .2s; }
+  .btn-primary:active { opacity: .85; }
+  .btn-ghost { padding: 11px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text2); font-size: 13px; font-family: 'Noto Sans SC', sans-serif; cursor: pointer; font-weight: 500; }
+  .section-label { padding: 16px 16px 8px; font-size: 11px; font-weight: 600; color: var(--text2); letter-spacing: 1.2px; text-transform: uppercase; }
+
+  /* ─── SCREEN 1 ─── */
+  .s1-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .greeting-bar { background: #fff; padding: 12px 20px 16px; border-bottom: 1px solid var(--border); }
+  .greeting-text { font-size: 13px; color: var(--text2); }
+  .greeting-text strong { color: var(--text); font-weight: 600; }
+  .search-bar-wrap { background: #fff; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .search-bar-inner { display: flex; align-items: center; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; gap: 8px; transition: border-color .2s, box-shadow .2s; }
+  .search-bar-inner:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(22,119,255,.1); background: #fff; }
+  .search-icon { font-size: 16px; color: var(--text2); flex-shrink: 0; }
+  .search-bar { flex: 1; background: none; border: none; color: var(--text); font-size: 14px; font-family: 'Noto Sans SC', sans-serif; outline: none; }
+  .search-bar::placeholder { color: var(--text3); }
+  .search-btn { background: var(--accent); border: none; border-radius: 8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; color: #fff; flex-shrink: 0; }
+  .intent-chips { display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; scrollbar-width: none; background: #fff; border-bottom: 1px solid var(--border); }
+  .intent-chip { flex-shrink: 0; padding: 6px 12px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border); font-size: 12px; color: var(--text2); cursor: pointer; transition: all .15s; font-weight: 500; }
+  .intent-chip.selected { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+  .continue-banner { margin: 12px 16px; background: linear-gradient(135deg, var(--accent-light), #EEF5FF); border: 1px solid rgba(22,119,255,.2); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .continue-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(22,119,255,.1); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .continue-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .continue-arrow { color: var(--accent); font-size: 18px; margin-left: auto; }
+  .generating { display: none; padding: 24px 20px; text-align: center; background: #fff; margin: 12px 16px; border-radius: 16px; border: 1px solid var(--border); }
+  .generating.show { display: block; }
+  .gen-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; }
+  .gen-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: dotBounce 1.2s ease infinite; }
+  .gen-dot:nth-child(2) { animation-delay: .2s; background: var(--accent2); }
+  .gen-dot:nth-child(3) { animation-delay: .4s; background: var(--accent3); }
+  @keyframes dotBounce { 0%,100%{transform:translateY(0);opacity:.4} 50%{transform:translateY(-8px);opacity:1} }
+  .gen-text { font-size: 13px; color: var(--text2); }
+  .gen-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .result-area { display: block; }
+  .result-area.hidden { display: none; }
+  .gen-app-card { margin: 0 16px 12px; background: #fff; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+  .app-card-top-stripe { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent3)); }
+  .app-card-header { padding: 16px 16px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .app-type-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--accent); background: var(--accent-light); padding: 3px 8px; border-radius: 6px; margin-bottom: 6px; font-weight: 600; }
+  .app-card-title { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .app-card-subtitle { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+  .ai-live-badge { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--accent3); background: var(--accent3-light); padding: 4px 8px; border-radius: 8px; flex-shrink: 0; font-weight: 600; white-space: nowrap; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); animation: livePulse 1.5s ease infinite; }
+  @keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+  .app-card-content { padding: 0 16px 12px; }
+  .itinerary-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .itinerary-item:last-child { border-bottom: none; }
+  .day-badge { width: 32px; height: 32px; border-radius: 8px; background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+  .itinerary-title { font-size: 13px; font-weight: 500; }
+  .itinerary-meta { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .app-card-footer { padding: 12px 16px; background: var(--surface2); display: flex; align-items: center; justify-content: space-between; }
+  .footer-stats { display: flex; gap: 12px; }
+  .footer-stat { font-size: 11px; color: var(--text2); }
+  .footer-stat strong { color: var(--text); font-weight: 600; }
+  .app-card-actions { display: flex; gap: 8px; padding: 12px 16px; }
+
+  /* ─── SCREEN 2 ─── */
+  .app-top-bar { padding: 12px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); background: #fff; flex-shrink: 0; }
+  .back-btn { width: 32px; height: 32px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; color: var(--text); flex-shrink: 0; }
+  .app-top-title { font-size: 15px; font-weight: 700; flex: 1; }
+  .app-top-actions { display: flex; gap: 6px; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; color: var(--text2); }
+  .share-icon-btn { background: var(--accent-light); border-color: rgba(22,119,255,.2); color: var(--accent); }
+  .app-tabs { display: flex; background: #fff; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+  .app-tab { flex-shrink: 0; padding: 10px 16px; font-size: 13px; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; transition: all .15s; font-weight: 500; }
+  .app-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .app-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; min-height: 0; }
+  .progress-section { background: #fff; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-title { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .progress-pct { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .progress-bar-bg { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent3)); border-radius: 3px; width: 38%; }
+  .app-content-grid { padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .content-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+  .content-card.wide { grid-column: 1/-1; }
+  .card-icon { font-size: 20px; margin-bottom: 6px; }
+  .card-label { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+  .card-value { font-size: 14px; font-weight: 700; color: var(--text); }
+  .card-sub { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+  .route-map-mock { margin: 0 12px 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+  .map-title { font-size: 12px; color: var(--text2); font-weight: 600; margin-bottom: 12px; }
+  .route-stop { display: flex; align-items: center; gap: 10px; }
+  .stop-line { display: flex; flex-direction: column; align-items: center; }
+  .stop-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); background: #fff; flex-shrink: 0; }
+  .stop-dot.filled { background: var(--accent); }
+  .stop-connector { width: 2px; height: 22px; background: linear-gradient(var(--accent), var(--border)); }
+  .stop-name { font-size: 13px; font-weight: 500; }
+  .stop-meta { font-size: 11px; color: var(--text2); }
+  .task-list { padding: 0 12px 12px; }
+  .task-item { background: #fff; border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 6px; box-shadow: var(--shadow); cursor: pointer; }
+  .task-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; transition: all .15s; }
+  .task-check.done { background: var(--accent3); border-color: var(--accent3); color: #fff; }
+  .task-text { font-size: 13px; flex: 1; font-weight: 500; }
+  .task-text.done { text-decoration: line-through; color: var(--text3); }
+  .task-tag { font-size: 10px; padding: 3px 8px; border-radius: 6px; background: var(--surface2); color: var(--text2); font-weight: 500; }
+  .task-tag.urgent { background: rgba(255,107,53,.1); color: var(--accent2); }
+
+  /* ── ALWAYS-ON CHAT BAR ── */
+  .chat-bar { background: #fff; border-top: 1px solid var(--border); flex-shrink: 0; box-shadow: 0 -4px 20px rgba(22,119,255,.08); }
+  .chat-suggestions { display: flex; gap: 8px; padding: 10px 12px 6px; overflow-x: auto; scrollbar-width: none; }
+  .chat-suggestion { flex-shrink: 0; padding: 6px 11px; border-radius: 16px; background: var(--accent-light); border: 1px solid rgba(22,119,255,.2); font-size: 11px; color: var(--accent); cursor: pointer; font-weight: 500; white-space: nowrap; transition: all .15s; }
+  .chat-suggestion:active { background: rgba(22,119,255,.2); }
+  .chat-input-row { display: flex; align-items: flex-end; gap: 8px; padding: 6px 12px 12px; }
+  .chat-agent-label { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); font-weight: 600; flex-shrink: 0; padding-bottom: 10px; }
+  .agent-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent3); animation: livePulse 1.5s ease infinite; }
+  .chat-input-field { flex: 1; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 20px; padding: 9px 14px; font-size: 13px; font-family: 'Noto Sans SC', sans-serif; color: var(--text); outline: none; resize: none; min-height: 38px; max-height: 80px; overflow-y: auto; transition: border-color .2s; line-height: 1.4; }
+  .chat-input-field:focus { border-color: var(--accent); background: #fff; }
+  .chat-input-field::placeholder { color: var(--text3); }
+  .chat-send-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; color: #fff; flex-shrink: 0; box-shadow: 0 2px 8px rgba(22,119,255,.3); transition: opacity .2s; }
+  .chat-send-btn:active { opacity: .8; }
+  .chat-history { display: none; flex-direction: column; gap: 10px; padding: 8px 12px; max-height: 200px; overflow-y: auto; scrollbar-width: none; border-top: 1px solid var(--border); }
+  .chat-history.visible { display: flex; }
+  .msg { display: flex; gap: 8px; align-items: flex-end; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  .msg-avatar.ai { background: linear-gradient(135deg, var(--accent), #36B6FF); color: #fff; }
+  .msg-avatar.user { background: linear-gradient(135deg, #FFB347, var(--accent2)); color: #fff; }
+  .msg-bubble { max-width: 78%; padding: 8px 11px; border-radius: 12px; font-size: 12px; line-height: 1.6; }
+  .msg.ai .msg-bubble { background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; color: var(--text); }
+  .msg.user .msg-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .msg-action-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-top: 5px; max-width: 84%; }
+  .action-card-title { font-size: 11px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .action-item { display: flex; align-items: center; gap: 7px; padding: 5px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .action-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .action-icon { font-size: 13px; }
+  .action-text { font-size: 11px; color: var(--text); flex: 1; }
+  .action-arrow { font-size: 11px; color: var(--text3); }
+  .typing-indicator { display: flex; align-items: center; gap: 4px; padding: 8px 11px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; border-bottom-left-radius: 4px; width: fit-content; }
+  .typing-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); animation: typingBounce 1.2s ease infinite; }
+  .typing-dot:nth-child(2) { animation-delay: .2s; }
+  .typing-dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes typingBounce { 0%,100%{transform:translateY(0);opacity:.4} 50%{transform:translateY(-4px);opacity:1} }
+
+  /* ─── SCREEN 3 ─── */
+  .s3-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .share-hero { background: linear-gradient(160deg, var(--accent) 0%, #36B6FF 100%); padding: 28px 20px 32px; text-align: center; color: #fff; position: relative; overflow: hidden; }
+  .share-hero::before { content:''; position:absolute; top:-40px; right:-40px; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.08); }
+  .share-hero::after { content:''; position:absolute; bottom:-30px; left:-30px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.06); }
+  .share-hero-icon { width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px;position:relative;z-index:1; }
+  .share-hero-title { font-size:20px;font-weight:700;margin-bottom:6px;position:relative;z-index:1; }
+  .share-hero-sub { font-size:13px;opacity:.85;line-height:1.6;position:relative;z-index:1; }
+  .share-preview { background:#fff;margin:-16px 16px 0;border-radius:18px;padding:18px;box-shadow:var(--shadow-md);position:relative;z-index:2; }
+  .preview-label { font-size:10px;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;font-weight:700; }
+  .preview-app-name { font-size:16px;font-weight:700;margin-bottom:4px; }
+  .preview-app-meta { font-size:12px;color:var(--text2); }
+  .preview-chips { display:flex;gap:6px;margin-top:10px;flex-wrap:wrap; }
+  .preview-chip { padding:4px 10px;background:var(--surface2);border-radius:8px;font-size:11px;color:var(--text2);font-weight:500; }
+  .preview-stats { display:flex;gap:16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border); }
+  .preview-stat { font-size:11px;color:var(--text2); }
+  .preview-stat strong { display:block;font-size:15px;color:var(--text);font-weight:700; }
+  .share-channels { padding:20px 16px 0; }
+  .share-channels-title { font-size:12px;color:var(--text2);font-weight:600;margin-bottom:14px; }
+  .channel-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:12px; }
+  .channel-item { display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer; }
+  .channel-icon { width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;border:1px solid var(--border); }
+  .channel-label { font-size:11px;color:var(--text2);font-weight:500; }
+  .receive-section { margin:16px 16px 20px;background:linear-gradient(135deg,#F0FBF8,#EFF7FF);border:1px solid rgba(0,196,140,.2);border-radius:16px;padding:16px; }
+  .receive-title { font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:8px; }
+  .receive-desc { font-size:12px;color:var(--text2);line-height:1.7; }
+  .receive-flow { display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap; }
+  .flow-step { padding:5px 10px;background:rgba(0,196,140,.1);border-radius:8px;font-size:11px;color:var(--accent3);font-weight:600; }
+  .flow-arrow { font-size:12px;color:var(--text3); }
+
+  /* ─── SCREEN 4 ─── */
+  .s4-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .market-header { background:#fff;padding:20px 16px 16px;border-bottom:1px solid var(--border); }
+  .market-top-row { display:flex;align-items:center;justify-content:space-between;margin-bottom:4px; }
+  .market-title { font-size:20px;font-weight:900;letter-spacing:-0.5px; }
+  .market-title span { color:var(--accent); }
+  .market-count { font-size:11px;color:var(--text2);background:var(--surface2);padding:4px 10px;border-radius:8px;font-weight:500; }
+  .market-sub { font-size:12px;color:var(--text2);margin-top:2px; }
+  .filter-row { display:flex;gap:8px;padding:12px 16px;overflow-x:auto;scrollbar-width:none;background:#fff;border-bottom:1px solid var(--border); }
+  .filter-chip { flex-shrink:0;padding:7px 14px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s;font-weight:500; }
+  .filter-chip.active { background:var(--accent-light);border-color:rgba(22,119,255,.3);color:var(--accent);font-weight:600; }
+  .match-banner { margin:12px 16px 0;background:linear-gradient(135deg,#FFF8F5,#FFF4EE);border:1px solid rgba(255,107,53,.15);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px; }
+  .match-icon { font-size:20px; }
+  .match-text { font-size:12px;color:var(--text2);line-height:1.5; }
+  .match-text strong { color:var(--accent2);font-weight:700; }
+  .market-apps { padding:12px 16px 0;display:flex;flex-direction:column;gap:10px; }
+  .market-card { background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;cursor:pointer;transition:border-color .15s;box-shadow:var(--shadow); }
+  .market-card:active { border-color:var(--accent); }
+  .market-card-top { display:flex;align-items:flex-start;gap:12px;margin-bottom:10px; }
+  .market-app-icon { width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;border:1px solid var(--border); }
+  .market-app-info { flex:1; }
+  .market-app-name { font-size:14px;font-weight:700; }
+  .market-app-author { font-size:11px;color:var(--text2);margin-top:2px; }
+  .match-pct { font-size:11px;font-weight:700;color:var(--accent2);background:rgba(255,107,53,.1);padding:3px 8px;border-radius:8px;white-space:nowrap; }
+  .market-app-desc { font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px; }
+  .market-card-bottom { display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border); }
+  .usage-info { display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2); }
+  .btn-use { padding:7px 18px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:600;font-family:'Noto Sans SC',sans-serif;cursor:pointer; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .screen.active > * { animation: fadeUp .22s ease both; }
+  .screen.active > *:nth-child(2) { animation-delay:.04s; }
+  .screen.active > *:nth-child(3) { animation-delay:.08s; }
+</style>
+</head>
+<body>
+
+<div class="page-nav">
+  <button class="nav-btn active" onclick="showScreen(0)">① 搜索生成</button>
+  <button class="nav-btn" onclick="showScreen(1)">② App + AI 对话</button>
+  <button class="nav-btn" onclick="showScreen(2)">③ 分享流通</button>
+  <button class="nav-btn" onclick="showScreen(3)">④ App 市场</button>
+</div>
+
+<div class="phone">
+  <div class="phone-notch">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch-pill"></div>
+      <span style="font-size:13px">▲ ◉◉◉</span>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 1 ══ -->
+  <div class="screen" id="screen-0">
+    <div class="s1-scroll">
+      <div class="search-header">
+        <div class="qq-logo">
+          <div class="qq-icon">Q</div>
+          <div><div class="qq-browser-text">QQ浏览器</div><div class="q-agent-text">Q <span>Agent</span></div></div>
+        </div>
+        <div class="avatar-sm">李</div>
+      </div>
+      <div class="greeting-bar">
+        <span class="greeting-text">下午好，<strong>小李</strong> — 今天想探索什么？</span>
+      </div>
+      <div class="search-bar-wrap">
+        <div class="search-bar-inner">
+          <span class="search-icon">🔍</span>
+          <input class="search-bar" id="searchInput" type="text" placeholder="输入关键词，Q Agent 为你生成专属 App…"/>
+          <button class="search-btn" onclick="triggerSearch()">→</button>
+        </div>
+      </div>
+      <div class="intent-chips">
+        <div class="intent-chip" onclick="fillSearch('三亚五天攻略',this)">🏖 三亚攻略</div>
+        <div class="intent-chip" onclick="fillSearch('雅思备考计划',this)">📚 雅思备考</div>
+        <div class="intent-chip" onclick="fillSearch('装修预算控制',this)">🏠 装修预算</div>
+        <div class="intent-chip" onclick="fillSearch('吉他入门练习',this)">🎸 吉他入门</div>
+        <div class="intent-chip" onclick="fillSearch('理财入门计划',this)">💰 理财入门</div>
+      </div>
+      <div class="continue-banner" onclick="showScreen(1)">
+        <div class="continue-icon">🏖</div>
+        <div style="flex:1">
+          <div class="continue-title">继续你的三亚旅行规划</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px">上次进度 38% · 还差住宿和行程确认</div>
+        </div>
+        <div class="continue-arrow">›</div>
+      </div>
+      <div class="generating" id="generating">
+        <div class="gen-dots"><div class="gen-dot"></div><div class="gen-dot"></div><div class="gen-dot"></div></div>
+        <div class="gen-text">Q Agent 正在理解你的意图…</div>
+        <div class="gen-sub">结合历史偏好，生成专属 App</div>
+      </div>
+      <div class="result-area" id="resultArea">
+        <div class="section-label">Q Agent 为你生成</div>
+        <div class="gen-app-card">
+          <div class="app-card-top-stripe"></div>
+          <div class="app-card-header">
+            <div>
+              <div class="app-type-tag">✦ 仅属于你的 App</div>
+              <div class="app-card-title" id="cardTitle">你的三亚五天行程</div>
+              <div class="app-card-subtitle" id="cardSub">基于你的偏好：海边 · 中等预算 · 含潜水体验</div>
+            </div>
+            <div class="ai-live-badge"><div class="live-dot"></div>实时</div>
+          </div>
+          <div class="app-card-content">
+            <div class="itinerary-item"><div class="day-badge">D1</div><div><div class="itinerary-title">亚龙湾 → 初级潜水体验</div><div class="itinerary-meta">🌊 适合新手 · ¥280/人</div></div></div>
+            <div class="itinerary-item"><div class="day-badge">D2</div><div><div class="itinerary-title">大东海 + 三亚湾夜市</div><div class="itinerary-meta">🦞 人均¥120 · 步行可达</div></div></div>
+            <div class="itinerary-item"><div class="day-badge">D3</div><div><div class="itinerary-title">蜈支洲岛一日游</div><div class="itinerary-meta">🤿 浮潜套餐 · ¥320/人</div></div></div>
+          </div>
+          <div class="app-card-footer">
+            <div class="footer-stats">
+              <div class="footer-stat">预算 <strong>¥3,800</strong></div>
+              <div class="footer-stat">时长 <strong>5天4晚</strong></div>
+            </div>
+          </div>
+          <div class="app-card-actions">
+            <button class="btn-primary" onclick="showScreen(1)">进入 App</button>
+            <button class="btn-ghost">调整偏好</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active"><div class="nav-icon">🔍</div><div class="nav-label">发现</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="showScreen(1)"><div class="nav-icon">⚡</div><div class="nav-label">我的 App</div></div>
+      <div class="nav-item" onclick="showScreen(3)"><div class="nav-icon">🌊</div><div class="nav-label">市场</div></div>
+      <div class="nav-item"><div class="nav-icon">👤</div><div class="nav-label">我</div></div>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 2: APP + ALWAYS-ON CHAT ══ -->
+  <div class="screen" id="screen-1">
+    <div class="app-top-bar">
+      <div class="back-btn" onclick="showScreen(0)">‹</div>
+      <div class="app-top-title">三亚五天行程</div>
+      <div class="app-top-actions">
+        <div class="icon-btn share-icon-btn" onclick="showScreen(2)">↑</div>
+        <div class="icon-btn">⋯</div>
+      </div>
+    </div>
+    <div class="app-tabs">
+      <div class="app-tab active">行程</div>
+      <div class="app-tab">住宿</div>
+      <div class="app-tab">预算</div>
+      <div class="app-tab">天气</div>
+      <div class="app-tab">清单</div>
+    </div>
+    <div class="app-scroll" id="appScroll">
+      <div class="progress-section">
+        <div class="progress-header"><span class="progress-title">规划进度</span><span class="progress-pct">38%</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill"></div></div>
+      </div>
+      <div class="app-content-grid">
+        <div class="content-card"><div class="card-icon">✅</div><div class="card-label">已确认</div><div class="card-value">2 / 5 天</div><div class="card-sub">D1、D2 已完成</div></div>
+        <div class="content-card"><div class="card-icon">💰</div><div class="card-label">已规划预算</div><div class="card-value">¥1,240</div><div class="card-sub">共 ¥3,800</div></div>
+        <div class="content-card wide" style="border-left:3px solid var(--accent2)">
+          <div class="card-icon">💡</div><div class="card-label">Q Agent 建议</div>
+          <div class="card-value">D3 蜈支洲岛需提前预约</div>
+          <div class="card-sub">节假日容易满，建议提前 3 天 · <span style="color:var(--accent);font-weight:600;cursor:pointer" onclick="triggerQuickChat('帮我预约蜈支洲岛')">让 Q Agent 帮我 →</span></div>
+        </div>
+      </div>
+      <div class="route-map-mock">
+        <div class="map-title">📍 路线规划</div>
+        <div class="route-stop"><div class="stop-line"><div class="stop-dot filled"></div><div class="stop-connector"></div></div><div style="padding:4px 0"><div class="stop-name">三亚凤凰机场</div><div class="stop-meta">落地 → 的士 25min</div></div></div>
+        <div class="route-stop"><div class="stop-line"><div class="stop-dot filled"></div><div class="stop-connector"></div></div><div style="padding:4px 0"><div class="stop-name">亚龙湾海滩</div><div class="stop-meta">D1 上午 · 潜水体验</div></div></div>
+        <div class="route-stop"><div class="stop-line"><div class="stop-dot"></div></div><div style="padding:4px 0"><div class="stop-name">蜈支洲岛</div><div class="stop-meta" style="color:var(--accent2);font-weight:600">D3 待确认 ⚠</div></div></div>
+      </div>
+      <div class="task-list">
+        <div class="section-label" style="padding-left:0">待办清单</div>
+        <div class="task-item"><div class="task-check done">✓</div><div class="task-text done">查好机票价格</div><div class="task-tag">完成</div></div>
+        <div class="task-item"><div class="task-check done">✓</div><div class="task-text done">确认潜水课程</div><div class="task-tag">完成</div></div>
+        <div class="task-item"><div class="task-check"></div><div class="task-text">预订蜈支洲岛票</div><div class="task-tag urgent">紧急</div></div>
+        <div class="task-item"><div class="task-check"></div><div class="task-text">比较 3 家酒店价格</div><div class="task-tag">待做</div></div>
+      </div>
+    </div>
+
+    <!-- ALWAYS-ON CHAT BAR -->
+    <div class="chat-bar">
+      <div class="chat-history" id="chatHistory"></div>
+      <div class="chat-suggestions" id="suggestionRow">
+        <div class="chat-suggestion" onclick="triggerQuickChat('帮我比较三亚酒店价格')">🏨 比较酒店</div>
+        <div class="chat-suggestion" onclick="triggerQuickChat('D4 和 D5 怎么安排')">📅 规划 D4-D5</div>
+        <div class="chat-suggestion" onclick="triggerQuickChat('三亚最近的天气怎么样')">🌤 查天气</div>
+        <div class="chat-suggestion" onclick="triggerQuickChat('预算超了怎么办')">💰 控制预算</div>
+      </div>
+      <div class="chat-input-row">
+        <div class="chat-agent-label"><div class="agent-dot"></div>Q</div>
+        <textarea class="chat-input-field" id="chatInput" placeholder="问 Q Agent 任何问题…" rows="1"></textarea>
+        <button class="chat-send-btn" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="showScreen(0)"><div class="nav-icon">🔍</div><div class="nav-label">发现</div></div>
+      <div class="nav-item active"><div class="nav-icon">⚡</div><div class="nav-label">我的 App</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="showScreen(3)"><div class="nav-icon">🌊</div><div class="nav-label">市场</div></div>
+      <div class="nav-item"><div class="nav-icon">👤</div><div class="nav-label">我</div></div>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 3 ══ -->
+  <div class="screen" id="screen-2">
+    <div class="s3-scroll">
+      <div class="share-hero">
+        <div class="share-hero-icon">🚀</div>
+        <div class="share-hero-title">分享你的专属 App</div>
+        <div class="share-hero-sub">朋友收到后，Q Agent 会根据他们的习惯<br>自动重新定制一版属于他们的</div>
+      </div>
+      <div class="share-preview">
+        <div class="preview-label">📦 正在分享</div>
+        <div class="preview-app-name">三亚五天行程规划器</div>
+        <div class="preview-app-meta">由你创建 · 含行程 + 预算 + 待办 + AI 对话</div>
+        <div class="preview-chips">
+          <div class="preview-chip">🏖 海岛旅行</div>
+          <div class="preview-chip">🤿 潜水</div>
+          <div class="preview-chip">💰 中等预算</div>
+          <div class="preview-chip">💬 含 AI 对话</div>
+        </div>
+        <div class="preview-stats">
+          <div class="preview-stat"><strong>38%</strong>完成度</div>
+          <div class="preview-stat"><strong>AI 重定制</strong>接收方专属</div>
+          <div class="preview-stat"><strong>保留</strong>原作者标注</div>
+        </div>
+      </div>
+      <div class="share-channels">
+        <div class="share-channels-title">分享到</div>
+        <div class="channel-grid">
+          <div class="channel-item"><div class="channel-icon" style="background:#F0FFF0">💬</div><div class="channel-label">微信</div></div>
+          <div class="channel-item"><div class="channel-icon" style="background:#EEF5FF">👥</div><div class="channel-label">QQ</div></div>
+          <div class="channel-item"><div class="channel-icon" style="background:#FFF8F0">🔗</div><div class="channel-label">复制链接</div></div>
+          <div class="channel-item"><div class="channel-icon" style="background:var(--accent-light)">🌊</div><div class="channel-label">投入市场</div></div>
+        </div>
+      </div>
+      <div class="receive-section">
+        <div class="receive-title">✦ 接收方体验</div>
+        <div class="receive-desc">朋友打开后，Q Agent 重新定制专属版本，同样可以在 App 底部直接和 Q Agent 对话，持续优化内容。</div>
+        <div class="receive-flow">
+          <div class="flow-step">收到链接</div><div class="flow-arrow">→</div>
+          <div class="flow-step">AI 重定制</div><div class="flow-arrow">→</div>
+          <div class="flow-step">底部直接对话</div><div class="flow-arrow">→</div>
+          <div class="flow-step">持续优化</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="showScreen(0)"><div class="nav-icon">🔍</div><div class="nav-label">发现</div></div>
+      <div class="nav-item" onclick="showScreen(1)"><div class="nav-icon">⚡</div><div class="nav-label">我的 App</div></div>
+      <div class="nav-item" onclick="showScreen(3)"><div class="nav-icon">🌊</div><div class="nav-label">市场</div></div>
+      <div class="nav-item"><div class="nav-icon">👤</div><div class="nav-label">我</div></div>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 4 ══ -->
+  <div class="screen" id="screen-3">
+    <div class="s4-scroll">
+      <div class="market-header">
+        <div class="market-top-row"><div class="market-title">App <span>市场</span></div><div class="market-count">1,247 个 App</div></div>
+        <div class="market-sub">来自与你兴趣相似的用户</div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-chip active">🎯 为你推荐</div>
+        <div class="filter-chip">🏖 旅行</div>
+        <div class="filter-chip">📚 学习</div>
+        <div class="filter-chip">🏠 生活</div>
+        <div class="filter-chip">💪 健身</div>
+        <div class="filter-chip">💰 理财</div>
+      </div>
+      <div class="match-banner">
+        <div class="match-icon">🧬</div>
+        <div class="match-text">Q Agent 找到与你 <strong>兴趣相似度 >80%</strong> 的用户群，每个 App 均内置 AI 对话</div>
+      </div>
+      <div class="market-apps">
+        <div class="market-card">
+          <div class="market-card-top">
+            <div class="market-app-icon" style="background:#F0FBF8">🗾</div>
+            <div class="market-app-info"><div class="market-app-name">日本独旅摄影路线规划器</div><div class="market-app-author">@摄影达人_晓明 · 💬 含 AI 对话</div></div>
+            <div class="match-pct">92%</div>
+          </div>
+          <div class="market-app-desc">东京、京都街拍取景点，按光线分时段推荐。打开后底部直接问 AI 调整路线</div>
+          <div class="market-card-bottom"><div class="usage-info">👤 127 人在用</div><button class="btn-use" onclick="showScreen(0)">为我定制</button></div>
+        </div>
+        <div class="market-card">
+          <div class="market-card-top">
+            <div class="market-app-icon" style="background:var(--accent-light)">✈️</div>
+            <div class="market-app-info"><div class="market-app-name">穷游东南亚住宿比价工具</div><div class="market-app-author">@背包客_阿杰 · 💬 含 AI 对话</div></div>
+            <div class="match-pct">87%</div>
+          </div>
+          <div class="market-app-desc">整合多平台住宿价格，打开后直接问「帮我找人均100以下的民宿」</div>
+          <div class="market-card-bottom"><div class="usage-info">👤 89 人在用</div><button class="btn-use" onclick="showScreen(0)">为我定制</button></div>
+        </div>
+        <div class="market-card">
+          <div class="market-card-top">
+            <div class="market-app-icon" style="background:#FFF8F0">📚</div>
+            <div class="market-app-info"><div class="market-app-name">雅思 6.5 分 90 天备考计划</div><div class="market-app-author">@英语进阶_小云 · 💬 含 AI 对话</div></div>
+            <div class="match-pct">81%</div>
+          </div>
+          <div class="market-app-desc">每日任务追踪，底部直接问「今天的阅读题我错在哪」</div>
+          <div class="market-card-bottom"><div class="usage-info">👤 234 人在用</div><button class="btn-use" onclick="showScreen(0)">为我定制</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="showScreen(0)"><div class="nav-icon">🔍</div><div class="nav-label">发现</div></div>
+      <div class="nav-item" onclick="showScreen(1)"><div class="nav-icon">⚡</div><div class="nav-label">我的 App</div></div>
+      <div class="nav-item active"><div class="nav-icon">🌊</div><div class="nav-label">市场</div><div class="nav-dot"></div></div>
+      <div class="nav-item"><div class="nav-icon">👤</div><div class="nav-label">我</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const screens = document.querySelectorAll('.screen');
+const navBtns = document.querySelectorAll('.nav-btn');
+function showScreen(idx) {
+  screens.forEach((s,i) => s.classList.toggle('active', i===idx));
+  navBtns.forEach((b,i) => b.classList.toggle('active', i===idx));
+}
+showScreen(0);
+
+function fillSearch(text, el) {
+  document.getElementById('searchInput').value = text;
+  document.querySelectorAll('.intent-chip').forEach(c => c.classList.remove('selected'));
+  if(el) el.classList.add('selected');
+}
+function triggerSearch() {
+  const val = document.getElementById('searchInput').value.trim();
+  if(!val) return;
+  const gen = document.getElementById('generating');
+  const result = document.getElementById('resultArea');
+  result.classList.add('hidden');
+  gen.classList.add('show');
+  const appMap = {
+    '三亚五天攻略':['你的三亚五天行程','基于你的偏好：海边 · 中等预算 · 含潜水体验'],
+    '雅思备考计划':['你的雅思 90 天备考计划','基于你的英语基础：四级水平 · 目标 6.5 分'],
+    '装修预算控制':['你的装修预算管控 App','北欧风 · 90㎡ · 总预算 15 万'],
+    '吉他入门练习':['你的吉他入门 30 天路径','零基础 · 每日练习 30 分钟'],
+    '理财入门计划':['你的理财入门 90 天计划','月储蓄 3000 · 低风险偏好'],
+  };
+  setTimeout(() => {
+    gen.classList.remove('show');
+    const m = appMap[val] || [`你的「${val}」专属 App`, 'Q Agent 已根据你的习惯生成'];
+    document.getElementById('cardTitle').textContent = m[0];
+    document.getElementById('cardSub').textContent = m[1];
+    result.classList.remove('hidden');
+  }, 1800);
+}
+document.getElementById('searchInput').addEventListener('keydown', e => { if(e.key==='Enter') triggerSearch(); });
+
+document.querySelectorAll('.task-check').forEach(el => {
+  el.addEventListener('click', () => {
+    const done = el.classList.toggle('done');
+    el.textContent = done ? '✓' : '';
+    el.nextElementSibling.classList.toggle('done', done);
+  });
+});
+
+const aiReplies = {
+  '帮我比较三亚酒店价格': { text:'好的，我对比了亚龙湾附近三家高评价酒店：', card:{ title:'📊 酒店对比（2人·5月1日）', items:[{icon:'🏨',text:'亚龙湾天域 ¥580/晚 · 含早餐'},{icon:'🏨',text:'三亚湾海景 ¥420/晚 · 近夜市'},{icon:'⭐',text:'悦海酒店 ¥350/晚 · 性价比最高'}] } },
+  '帮我预约蜈支洲岛': { text:'蜈支洲岛 D3 出发，我帮你查了近期票务：', card:{ title:'🎫 蜈支洲岛票务', items:[{icon:'✅',text:'5月3日 09:00 渡轮 · 还有票'},{icon:'🤿',text:'浮潜套餐 ¥320/人 · 含装备'},{icon:'📝',text:'点击跳转官方预订页 →'}] } },
+  'D4 和 D5 怎么安排': { text:'根据你已有行程，我为 D4-D5 推荐方向：', card:{ title:'📅 D4–D5 规划建议', items:[{icon:'🌿',text:'D4：呀诺达雨林文化旅游区'},{icon:'🕌',text:'D5：南山文化旅游区 + 购物街'},{icon:'✏️',text:'一键加入行程 →'}] } },
+  '三亚最近的天气怎么样': { text:'三亚近期天气不错，出行适宜！', card:{ title:'🌤 五日天气预报', items:[{icon:'☀️',text:'D1–D2：晴 31°C · 防晒必备'},{icon:'🌤',text:'D3–D4：多云 29°C · 适合潜水'},{icon:'🌂',text:'D5：小雨概率 30% · 带把伞'}] } },
+  '预算超了怎么办': { text:'我分析了你的预算，找到几个可优化的地方：', card:{ title:'💡 节省预算建议', items:[{icon:'🏨',text:'换民宿可省约 ¥400'},{icon:'🍜',text:'D2 晚改路边摊省 ¥60'},{icon:'🎫',text:'景区提前购票省 ¥80'}] } },
+};
+const fallback = [
+  '好的，我已了解你的问题，正在结合行程为你分析最合适的方案…',
+  '明白！根据你当前进度，建议先处理蜈支洲岛预约，节假日容易满。需要我帮你跟进吗？',
+  '从你的历史偏好来看，你偏好性价比高的选择，我帮你筛选最合适的选项。',
+];
+let fallbackIdx = 0;
+let hasMessages = false;
+
+function addMsg(role, text, card) {
+  const history = document.getElementById('chatHistory');
+  if(!hasMessages) {
+    history.classList.add('visible');
+    hasMessages = true;
+    document.getElementById('suggestionRow').style.display = 'none';
+  }
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar ${role}">${role==='ai'?'Q':'我'}</div>
+    <div>
+      <div class="msg-bubble">${text}</div>
+      ${card?`<div class="msg-action-card"><div class="action-card-title">${card.title}</div>${card.items.map(i=>`<div class="action-item"><span class="action-icon">${i.icon}</span><span class="action-text">${i.text}</span><span class="action-arrow">›</span></div>`).join('')}</div>`:''}
+    </div>
+  `;
+  history.appendChild(div);
+  history.scrollTop = history.scrollHeight;
+}
+
+function addTyping() {
+  const history = document.getElementById('chatHistory');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typingMsg';
+  div.innerHTML = `<div class="msg-avatar ai">Q</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  history.appendChild(div);
+  history.scrollTop = history.scrollHeight;
+}
+function removeTyping() { const t=document.getElementById('typingMsg'); if(t) t.remove(); }
+
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+  addMsg('user', text);
+  addTyping();
+  const reply = aiReplies[text];
+  setTimeout(() => {
+    removeTyping();
+    if(reply) addMsg('ai', reply.text, reply.card);
+    else { addMsg('ai', fallback[fallbackIdx % fallback.length]); fallbackIdx++; }
+  }, 1100);
+}
+
+function triggerQuickChat(text) {
+  showScreen(1);
+  setTimeout(() => {
+    document.getElementById('chatInput').value = text;
+    sendMessage();
+  }, 100);
+}
+
+document.getElementById('chatInput').addEventListener('keydown', e => {
+  if(e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+document.getElementById('chatInput').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 80) + 'px';
+});
+</script>
+</body>
+</html>
